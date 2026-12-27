@@ -42,7 +42,7 @@ saving time, and promoting compliance with established regulations.
 
 - Create `valhalla.yml` in your project (check out [examples](https://github.com/logchange/valhalla/tree/master/examples)) (check out [reference](https://logchange.dev/tools/valhalla/reference/#basic-structure))
 - Create access token and pass it to CI as environment variable `VALHALLA_TOKEN`
-- Update or CI/CD scripts to use valhalla (see below for examples)
+- Update your CI/CD scripts to use valhalla (see [CI/CD job](#-cicd-job))
 - Update your `.gitignore` ! see [link](#-gitignore)
 
 ### 🔸 usage
@@ -167,47 +167,11 @@ in your `valhalla.yml`.
 
 **Use `{}` to evaluate variable to value f.e. `{HOME}`**
 
-### 🦊 .gitlab-ci.yml
+### 🦊 CI/CD job
 
-- if using GitLab workflows
-  for `merge requests workflow` [(link)](https://gitlab.com/gitlab-org/gitlab/-/blob/master/lib/gitlab/ci/templates/Workflows/MergeRequest-Pipelines.gitlab-ci.yml)
-  you have to add `if: $CI_COMMIT_BRANCH =~ /^release-*/ && $CI_COMMIT_TITLE !~ /.*VALHALLA SKIP.*/` to global workflow
-  configuration
-
-```yml
-
-# Modify your workflow rules to include rule to start pipeline for branch starting with name 
-# release- and exclude commits with VALHALLA SKIP (when valhalla commits files we don't want to start pipeline again)
-workflows:
-  # .... your standard workflows here
-  - if: $CI_COMMIT_BRANCH =~ /^release-*/ && $CI_COMMIT_TITLE !~ /.*VALHALLA SKIP.*/
-  - if: $VALHALLA_RELEASE_CMD =~ /^release-*/ && $CI_COMMIT_TITLE !~ /.*VALHALLA SKIP.*/
-
-# add new stage
-stages:
-  # .... your standard stages here
-  - release
-
-valhalla_release:
-  stage: release
-  image: logchange/valhalla:1.6.2
-  # Prevent from fetching artifacts because it is a problem during committing all files (git add .)
-  # https://docs.gitlab.com/ee/ci/jobs/job_artifacts.html#prevent-a-job-from-fetching-artifacts
-  dependencies: [ ]
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      when: never
-    - if: $CI_PIPELINE_SOURCE == "schedule"
-      when: never
-    # we run the job only for branch with name release-
-    # and for commits that DOES NOT include VALHALLA SKIP
-    # valhalla during committing adds [VALHALLA SKIP] at the end of commit msg
-    - if: $CI_COMMIT_BRANCH =~ /^release-*/ && $CI_COMMIT_TITLE !~ /.*VALHALLA SKIP.*/
-    # we run the job when VALHALLA_RELEASE_CMD env variable is present and has name release-
-    # and for commits that DOES NOT include VALHALLA SKIP
-    # valhalla during committing adds [VALHALLA SKIP] at the end of commit msg
-    - if: $VALHALLA_RELEASE_CMD =~ /^release-*/ && $CI_COMMIT_TITLE !~ /.*VALHALLA SKIP.*/
-```
+Copy the job for GitLab CI/CD or GitHub Actions
+from [Getting Started](https://logchange.dev/tools/valhalla/getting-started/). To start a release
+with `VALHALLA_RELEASE_CMD` in GitLab, add [one more rule](https://logchange.dev/tools/valhalla/usage/#from-a-variable-in-gitlab).
 
 ### 🚧 .gitignore
 
