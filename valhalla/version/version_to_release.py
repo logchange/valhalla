@@ -42,7 +42,7 @@ class VersionToRelease:
     def __get_version_from_command(self, from_command: str):
         result = Executor.run(from_command)
 
-        if result:
+        if result and result.returncode == 0:
             self.version_number_to_release = result.stdout.replace("\n", "").replace("\r", "")
 
 

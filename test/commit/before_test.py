@@ -31,11 +31,11 @@ class TestExecuteFunction(unittest.TestCase):
 
     @patch('valhalla.commit.before.exit')
     @patch('valhalla.commit.before.resolve')
-    @patch('valhalla.common.executor.error')
+    @patch('valhalla.common.executor.info')
     @patch('valhalla.commit.before.info')
     @patch('valhalla.commit.before.error')
     @patch('valhalla.common.executor.subprocess.run')
-    def test_execute_error(self, mock_subprocess_run: Mock, mock_error: Mock, mock_info: Mock, mock_executor_error: Mock, mock_resolve: Mock, mock_exit: Mock):
+    def test_execute_error(self, mock_subprocess_run: Mock, mock_error: Mock, mock_info: Mock, mock_executor_info: Mock, mock_resolve: Mock, mock_exit: Mock):
         # given:
         mock_resolve.side_effect = lambda x: x
         mock_result = MagicMock()
@@ -48,5 +48,5 @@ class TestExecuteFunction(unittest.TestCase):
         execute(["mvn clean"])
 
         # then:
-        mock_executor_error.assert_called_with("Error output for command 'mvn clean':\nmvn error")
+        mock_executor_info.assert_called_with("Error output for command 'mvn clean':\nmvn error")
         mock_exit.assert_called_with(1)

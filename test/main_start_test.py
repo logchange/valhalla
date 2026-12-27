@@ -54,6 +54,29 @@ class MainStartTest(unittest.TestCase):
             # merge request config is default and disabled in our test YAML
             self.assertEqual(mock_create_mr.call_count, 1)
             mock_create_mr.return_value.enable_auto_merge.assert_called_once()
+            self.assertIn("CC @AUTHOR", mock_create_mr.return_value.add_comment.call_args[0][0])
+
+    def test_start_reports_other_release_in_progress_to_the_author(self):
+        # given:
+        mock_vtr = MagicMock(version_number_to_release="1.2.3")
+        mock_vtr.is_version_empty.return_value = False
+        hook = MagicMock()
+
+        with patch('valhalla.main.__version_to_release', return_value=mock_vtr), \
+                patch('valhalla.main.get_config', return_value=MagicMock(variables={})), \
+                patch('valhalla.main.get_valhalla_token', return_value='TOKEN'), \
+                patch('valhalla.main.GitHost') as mock_git_host, \
+                patch('valhalla.main.get_other_release_in_progress', return_value=['release-1.2.2']), \
+                patch('valhalla.main.create_merge_request', return_value=hook):
+            mock_git_host.return_value.get_author.return_value = 'octocat'
+            from valhalla.main import start
+
+            # when:
+            with self.assertRaises(SystemExit):
+                start()
+
+        # then:
+        self.assertIn("CC @octocat", hook.add_comment.call_args[0][0])
 
     def test_start_creates_mr_and_posts_error_when_version_empty(self):
         # given: version is empty and from_config does not resolve it (e.g. command failed)

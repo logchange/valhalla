@@ -30,11 +30,9 @@ def init_logger_mr_hook(mr_hook: MergeRequestHook):
 
 
 def log_message(level, msg):
-    from valhalla.common import resolver
     import sys
     global TOKEN, MR_HOOK, MR_HOOK_COMMENTS_COUNT, PENDING_MR_COMMENTS
     msg = str(msg)
-    msg = resolver.resolve(msg, suppress_log=True)
     msg = msg.replace(TOKEN, "*" * len(TOKEN))
     lines = msg.split('\n')
 

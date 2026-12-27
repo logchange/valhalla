@@ -18,8 +18,7 @@ class Description:
         exit(1)
 
     def __get_from_command(self):
-        from_command = resolve(self.__from_command)
-        result = Executor.run(from_command)
+        result = Executor.run(resolve(self.__from_command), template=self.__from_command)
 
         if result:
             return result.stdout
