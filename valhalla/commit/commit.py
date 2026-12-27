@@ -1,3 +1,5 @@
+import os
+
 from git import Repo
 from git.exc import GitCommandError
 
@@ -81,12 +83,19 @@ class GitRepository:
 
     def push(self, token):
         info("Preparing to push")
-        branch = self.repository.active_branch
+        if self.repository.head.is_detached:
+            # GitLab checks out a commit, not a branch
+            branch = os.environ.get('CI_COMMIT_BRANCH')
+            if not branch:
+                error("Cannot push, because a commit is checked out instead of a branch and CI_COMMIT_BRANCH is not set!")
+                exit(-1)
+        else:
+            branch = self.repository.active_branch
 
         info(f"Current branch: {branch}")
 
         try:
-            self.repository.git.push(self.__get_push_url(token), str(branch))
+            self.repository.git.push(self.__get_push_url(token), f"HEAD:refs/heads/{branch}")
         except GitCommandError as e:
             stderr = (e.stderr or "").strip()
             stdout = (e.stdout or "").strip()
