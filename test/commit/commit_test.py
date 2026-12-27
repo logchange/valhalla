@@ -212,7 +212,7 @@ class GitRepositoryPushTest(unittest.TestCase):
 
         # Simulate a push rejection from a pre-receive hook
         stderr_msg = (
-            "remote: GitLab: You cannot push commits for 'botnet@softnet.pl'. "
+            "remote: GitLab: You cannot push commits for 'bot@example.com'. "
             "You can only push commits if the committer email is one of your own verified emails.\n"
             " ! [remote rejected] release-26.2.0 -> release-26.2.0 (pre-receive hook declined)"
         )

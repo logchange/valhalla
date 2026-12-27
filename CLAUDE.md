@@ -8,3 +8,5 @@ uv venv <dir>/venv
 VIRTUAL_ENV=<dir>/venv uv pip install --system-certs -r requirements.txt
 <dir>/venv/bin/python -m pytest -q test
 ```
+
+Nowe testy pisz wg szablonu z `.junie/guidelines.md` (`# given:`, `# when:`, `# then:`).
