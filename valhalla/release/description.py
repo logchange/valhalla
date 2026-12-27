@@ -20,7 +20,7 @@ class Description:
     def __get_from_command(self):
         result = Executor.run(resolve(self.__from_command), template=self.__from_command)
 
-        if result:
+        if result and result.returncode == 0:
             return result.stdout
 
         return "error, check valhalla release logs"
