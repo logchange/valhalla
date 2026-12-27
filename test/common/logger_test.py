@@ -196,15 +196,21 @@ class LoggerTest(unittest.TestCase):
         # then: info messages are never sent to MR
         mr_hook.add_comment.assert_not_called()
 
+    @patch.dict('os.environ', {"MY_SECRET": "env-secret"})
     @patch('builtins.print')
-    def test_resolve_author_in_log(self, mock_print):
+    def test_variables_in_message_are_not_resolved(self, mock_print):
         # given:
+        from valhalla.ci_provider.merge_request_hook import MergeRequestHook
         from valhalla.common import resolver
         resolver.init_str_resolver("token123", "John Doe")
-        msg = f"Author is {{AUTHOR}}"
+        self.addCleanup(resolver.init_str_resolver, "not_set", "not_set")
+        comments = []
+        init_logger_mr_hook(MergeRequestHook(1, comments.append))
+        comments.clear()  # pending comments of other tests
 
         # when:
-        info(msg)
+        error("Unknown {MY_SECRET}")
 
         # then:
-        mock_print.assert_called_once_with("[INFO] Author is John Doe")
+        self.assertEqual(["[ERROR] Unknown {MY_SECRET}"], comments)
+        mock_print.assert_called_once_with("[ERROR] Unknown {MY_SECRET}")

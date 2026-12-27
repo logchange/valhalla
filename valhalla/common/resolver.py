@@ -43,7 +43,7 @@ def init_str_resolver_custom_variables(variables: dict):
         info(f"Custom variable: {key} set to: {value}")
 
 
-def resolve(string: str, suppress_log: bool = False):
+def resolve(string: str):
     if VALHALLA_TOKEN == "not_set":
         return string
 
@@ -52,9 +52,8 @@ def resolve(string: str, suppress_log: bool = False):
     string = __resolve_custom_variables(string)
     string = __resolve_from_env(string)
 
-    if not suppress_log:
-        from valhalla.common.logger import info
-        info("String resolving output: " + string)
+    from valhalla.common.logger import info
+    info("String resolving output: " + string)
     return string
 
 

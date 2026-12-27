@@ -92,7 +92,7 @@ class GitRepository:
             stdout = (e.stdout or "").strip()
             details = stderr if stderr else stdout
             error(
-                f"Failed to push to remote (exit code {e.status}). CC @{{AUTHOR}}\n"
+                f"Failed to push to remote (exit code {e.status}). CC @{resolve('{AUTHOR}')}\n"
                 f"{details}"
             )
             exit(-1)

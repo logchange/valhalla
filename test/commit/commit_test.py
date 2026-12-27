@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch, call
 from git.exc import GitCommandError
 
 from valhalla.commit.commit import is_ignored, GitRepository
+from valhalla.common import resolver
 
 
 class IsIgnoredTest(unittest.TestCase):
@@ -177,6 +178,8 @@ class GitRepositoryPushTest(unittest.TestCase):
             ['git', 'push'], status=1, stderr=stderr_msg, stdout=''
         )
 
+        resolver.init_str_resolver('abc', 'octocat')
+        self.addCleanup(resolver.init_str_resolver, 'not_set', 'not_set')
         gr = GitRepository('u', 'e')
 
         with self.assertRaises(SystemExit) as ctx:
@@ -189,7 +192,7 @@ class GitRepositoryPushTest(unittest.TestCase):
         logged = args[0]
         self.assertIn("Failed to push to remote", logged)
         self.assertIn("pre-receive hook declined", logged)
-        self.assertIn("@{AUTHOR}", logged)
+        self.assertIn("CC @octocat", logged)
 
     @patch('valhalla.commit.commit.info')
     @patch('valhalla.commit.commit.Repo')

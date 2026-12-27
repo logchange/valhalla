@@ -100,7 +100,7 @@ def start():
     if other_release:
         error(
             f"Cannot have more than one release in progress at the same time because it leads to inconsistencies and conflicts!\n"
-            f"Other releases in progress: {other_release}. You should merge changes from previous releases and delete branches. CC @{{AUTHOR}}")
+            f"Other releases in progress: {other_release}. You should merge changes from previous releases and delete branches. CC @{author}")
         exit(-1)
 
     mr_hook.add_comment(
@@ -112,7 +112,7 @@ def start():
 
     commit(config.commit_after_release, token)
 
-    mr_hook.add_comment(f"✅ Release successful! Now wait for tagged version to be build. CC @{{AUTHOR}}")
+    mr_hook.add_comment(f"✅ Release successful! Now wait for tagged version to be build. CC @{author}")
     mr_hook.enable_auto_merge()
 
 
