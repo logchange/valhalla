@@ -1,6 +1,9 @@
+import os
+import tempfile
 import unittest
 from unittest.mock import Mock, patch, call
 
+from git import Repo
 from git.exc import GitCommandError
 
 from valhalla.commit.commit import is_ignored, GitRepository
@@ -136,12 +139,14 @@ class GitRepositoryCommitTest(unittest.TestCase):
 class GitRepositoryPushTest(unittest.TestCase):
     @patch('valhalla.commit.commit.info')
     @patch('valhalla.commit.commit.Repo')
+    @patch.dict(os.environ, {"CI_COMMIT_BRANCH": "other"})
     def test_push_uses_computed_url_and_branch(self, mock_repo_cls: Mock, mock_info: Mock):
         repo = Mock()
         mock_repo_cls.init.return_value = repo
         repo.git = Mock()
         # Simulate active branch stringable
         repo.active_branch = 'main'
+        repo.head.is_detached = False
 
         # remote url without creds
         origin = Mock()
@@ -152,7 +157,43 @@ class GitRepositoryPushTest(unittest.TestCase):
         gr.push('abc')
 
         expected_push_url = 'https://valhalla-bot:abc@github.com/org/repo.git'
-        repo.git.push.assert_called_once_with(expected_push_url, 'main')
+        repo.git.push.assert_called_once_with(expected_push_url, 'HEAD:refs/heads/main')
+
+    @patch('valhalla.commit.commit.error')
+    @patch('valhalla.commit.commit.Repo')
+    def test_push_from_detached_head_without_branch_reports_error_and_exits(self, mock_repo_cls: Mock, mock_error: Mock):
+        # given:
+        repo = mock_repo_cls.init.return_value
+        repo.head.is_detached = True
+
+        # when:
+        with patch.dict(os.environ), self.assertRaises(SystemExit) as ctx:
+            os.environ.pop('CI_COMMIT_BRANCH', None)
+            GitRepository('u', 'e').push('abc')
+
+        # then:
+        self.assertEqual(-1, ctx.exception.code)
+        mock_error.assert_called_once()
+        repo.git.push.assert_not_called()
+
+    @patch.dict(os.environ, {"CI_COMMIT_BRANCH": "release-1.0.0"})
+    def test_push_from_detached_head_goes_to_the_branch_from_ci(self):
+        # given: a commit checked out like in GitLab CI/CD
+        with tempfile.TemporaryDirectory() as tmp:
+            remote = Repo.init(f"{tmp}/remote.git", bare=True)
+            repo = Repo.init(f"{tmp}/work")
+            repo.config_writer().set_value("user", "name", "test").release()
+            repo.config_writer().set_value("user", "email", "test@example.com").release()
+            repo.git.commit("--allow-empty", "--no-gpg-sign", "-m", "Release")
+            repo.git.checkout("--detach")
+
+            with patch('valhalla.commit.commit.Repo.init', return_value=repo), \
+                    patch.object(GitRepository, '_GitRepository__get_push_url', return_value=remote.git_dir):
+                # when:
+                GitRepository('u', 'e').push('abc')
+
+            # then:
+            self.assertEqual(repo.head.commit.hexsha, remote.commit('refs/heads/release-1.0.0').hexsha)
 
     @patch('valhalla.commit.commit.error')
     @patch('valhalla.commit.commit.info')
@@ -162,6 +203,7 @@ class GitRepositoryPushTest(unittest.TestCase):
         mock_repo_cls.init.return_value = repo
         repo.git = Mock()
         repo.active_branch = 'release-26.2.0'
+        repo.head.is_detached = False
 
         origin = Mock()
         origin.url = 'https://gitlab.example.com/group/project.git'
