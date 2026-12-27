@@ -53,7 +53,8 @@ class GitLabValhallaMergeRequest(MergeRequest):
                 mr_obj = self.project.mergerequests.get(mr_iid, iid=True)
                 mr_obj.notes.create({'body': comment})
             except Exception as e:
-                warn(f"Could not add comment to merge request because: {e}")
+                # not warn, because it adds a comment as well, so it would fail again and never end
+                info(f"Could not add comment to merge request because: {e}")
 
         def _enable_auto_merge():
             mr_obj = None

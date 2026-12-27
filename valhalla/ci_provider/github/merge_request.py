@@ -70,7 +70,8 @@ class GitHubValhallaPullRequest:
                 info(f"Adding comment to pull request: {comment_url}")
                 self.client.post(comment_url, json={"body": comment})
             except Exception as e:
-                warn(f"Could not add comment to pull request because: {e}")
+                # not warn, because it adds a comment as well, so it would fail again and never end
+                info(f"Could not add comment to pull request because: {e}")
 
         pr_node_id = pr.get('node_id')
 
