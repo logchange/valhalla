@@ -141,6 +141,10 @@ merge_request:
 **It is really useful with `extends` mechanism, f.e. define general template with `variables`
 which will be overriden in child `valhalla.yml`.**
 
+### 👤 assignee
+
+The created MR/PR is assigned to the author of the release (who triggered release process).
+
 ### 🔁 auto-merge
 
 After a successful release valhalla can enable auto-merge on the created MR/PR, so it is merged

@@ -16,7 +16,7 @@ class TestGitLabValhallaMergeRequest(unittest.TestCase):
     @patch("valhalla.ci_provider.gitlab.merge_request.warn")
     def test_create_merge_request_with_reviewers(self, mock_warn, mock_info, mock_resolve, mock_get_project_id,
                                                  mock_get_gitlab_client):
-        with patch.dict('os.environ', {'CI_COMMIT_BRANCH': 'feature-branch'}):
+        with patch.dict('os.environ', {'CI_COMMIT_BRANCH': 'feature-branch', 'GITLAB_USER_ID': '77'}):
             # given:
             mock_get_project_id.return_value = "123"
             mock_resolve.side_effect = lambda x: x
@@ -51,6 +51,7 @@ class TestGitLabValhallaMergeRequest(unittest.TestCase):
             mock_project.mergerequests.create.assert_called_once()
             args = mock_project.mergerequests.create.call_args[0][0]
             self.assertEqual(args['reviewer_ids'], [55])
+            self.assertEqual(args.get('assignee_id'), '77')
             mock_info.assert_any_call("Adding reviewer: user1 with id 55")
 
     @patch("valhalla.ci_provider.gitlab.merge_request.get_gitlab_client")
