@@ -40,6 +40,7 @@ class GitLabValhallaMergeRequest(MergeRequest):
                 'title': resolve(merge_request_config.title),
                 'description': resolve(merge_request_config.description),
                 'remove_source_branch': True,
+                'assignee_id': os.environ.get('GITLAB_USER_ID'),
                 'reviewer_ids': self.__get_reviewer_ids(merge_request_config.reviewers)
             }
         )

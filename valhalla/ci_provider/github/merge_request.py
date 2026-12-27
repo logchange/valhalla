@@ -1,7 +1,7 @@
 import os
 
 from valhalla.ci_provider.get_token import get_valhalla_token
-from valhalla.ci_provider.github.common import get_default_branch_fallback, GitHubClient
+from valhalla.ci_provider.github.common import get_author, get_default_branch_fallback, GitHubClient
 from valhalla.commit.commit import GitRepository
 from valhalla.common.get_config import MergeRequestConfig
 from valhalla.common.logger import info, warn
@@ -60,6 +60,8 @@ class GitHubValhallaPullRequest:
         info(f"Created pull request: {pr.get('html_url')}")
 
         pr_number = pr.get('number')
+        self.__assign_release_author(pr_number)
+
         reviewers = merge_request_config.reviewers or []
         if reviewers:
             self.__request_reviewers(pr_number, reviewers, pr.get('user', {}).get('login', ''))
@@ -87,6 +89,20 @@ class GitHubValhallaPullRequest:
                 warn(f"Could not enable auto-merge for pull request because: {e}")
 
         return MergeRequestHook(pr_number, _add_comment, _enable_auto_merge if merge_request_config.auto_merge else None)
+
+    def __assign_release_author(self, pr_number: int):
+        author = get_author()
+        if not author:
+            return
+
+        try:
+            info(f"Assigning pull request to {author}")
+            url = f"{self.client.api_url}/repos/{self.repo}/issues/{pr_number}/assignees"
+            resp = self.client.post(url, json={"assignees": [author]})
+            if resp.status_code >= 300:
+                warn(f"Could not assign pull request to {author}: {resp.status_code} {resp.text}")
+        except Exception as e:
+            warn(f"Error while assigning pull request to {author}: {e}")
 
     def __request_reviewers(self, pr_number: int, reviewers, author: str):
         try:

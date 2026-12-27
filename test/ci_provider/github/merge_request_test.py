@@ -1,8 +1,21 @@
+import os
 import unittest
 from unittest.mock import patch, MagicMock
 
 from valhalla.ci_provider.github.merge_request import GitHubValhallaPullRequest
 from valhalla.common.get_config import MergeRequestConfig
+
+environment = patch.dict('os.environ')
+
+
+def setUpModule():
+    # GitHub Actions sets GITHUB_ACTOR also for the job that runs these tests
+    environment.start()
+    os.environ.pop('GITHUB_ACTOR', None)
+
+
+def tearDownModule():
+    environment.stop()
 
 
 class GitHubMergeRequestTest(unittest.TestCase):
@@ -123,6 +136,44 @@ class GitHubMergeRequestTest(unittest.TestCase):
 
             # then
             mock_warn.assert_any_call("Failed to create pull request: 422 validation failed")
+
+    @patch("valhalla.ci_provider.github.merge_request.GitHubClient")
+    @patch("valhalla.ci_provider.github.merge_request.resolve")
+    @patch("valhalla.ci_provider.github.merge_request.info")
+    @patch("valhalla.ci_provider.github.merge_request.warn")
+    def test_release_author_is_assigned(self, mock_warn, mock_info, mock_resolve, mock_client_cls):
+        rejected = MagicMock(status_code=403, text="Forbidden")
+        cases = [
+            (MagicMock(status_code=201), None),
+            (rejected, "Could not assign pull request to releaser: 403 Forbidden"),
+            (Exception("Network error"), "Error while assigning pull request to releaser: Network error"),
+        ]
+        for assign_response, expected_warning in cases:
+            with self.subTest(expected_warning=expected_warning), \
+                    patch.dict('os.environ', {'GITHUB_REF_NAME': 'feature-branch', 'GITHUB_ACTOR': 'releaser'}):
+                # given
+                mock_warn.reset_mock()
+                mock_resolve.side_effect = lambda x: x
+                mock_client = MagicMock()
+                mock_client.api_url = "https://api.github.com"
+                mock_client.repo = "owner/repo"
+
+                pr_response = MagicMock()
+                pr_response.status_code = 201
+                pr_response.json.return_value = {"html_url": "url", "number": 123, "user": {"login": "token-owner"}}
+                mock_client.post.side_effect = [pr_response, assign_response]
+                mock_client_cls.return_value = mock_client
+
+                config = MergeRequestConfig(enabled=True, target_branch="main", title="T", description="D", reviewers=[])
+
+                # when
+                GitHubValhallaPullRequest().create(config)
+
+                # then
+                mock_client.post.assert_called_with("https://api.github.com/repos/owner/repo/issues/123/assignees",
+                                                    json={"assignees": ["releaser"]})
+                self.assertEqual([call.args[0] for call in mock_warn.call_args_list],
+                                 [expected_warning] if expected_warning else [])
 
     @patch("valhalla.ci_provider.github.merge_request.GitHubClient")
     @patch("valhalla.ci_provider.github.merge_request.resolve")
