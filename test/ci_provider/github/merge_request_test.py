@@ -221,6 +221,40 @@ class GitHubMergeRequestTest(unittest.TestCase):
     @patch("valhalla.ci_provider.github.merge_request.resolve")
     @patch("valhalla.ci_provider.github.merge_request.info")
     @patch("valhalla.ci_provider.github.merge_request.warn")
+    def test_pull_request_author_is_not_requested_as_reviewer(self, mock_warn, mock_info, mock_resolve, mock_client_cls):
+        cases = [
+            (["Author", "user1"], [["user1"]]),
+            (["author"], []),
+        ]
+        for reviewers, expected_requests in cases:
+            with self.subTest(reviewers=reviewers), patch.dict('os.environ', {'GITHUB_REF_NAME': 'feature-branch'}):
+                # given
+                mock_resolve.side_effect = lambda x: x
+                mock_client = MagicMock()
+                mock_client.api_url = "https://api.github.com"
+                mock_client.repo = "owner/repo"
+
+                response = MagicMock()
+                response.status_code = 201
+                response.json.return_value = {"html_url": "url", "number": 123, "user": {"login": "author"}}
+                mock_client.post.return_value = response
+                mock_client_cls.return_value = mock_client
+
+                config = MergeRequestConfig(enabled=True, target_branch="main", title="T", description="D", reviewers=reviewers)
+
+                # when
+                GitHubValhallaPullRequest().create(config)
+
+                # then
+                requested = [call.kwargs["json"]["reviewers"] for call in mock_client.post.call_args_list
+                             if call.args[0].endswith("/pulls/123/requested_reviewers")]
+                self.assertEqual(requested, expected_requests)
+                mock_warn.assert_not_called()
+
+    @patch("valhalla.ci_provider.github.merge_request.GitHubClient")
+    @patch("valhalla.ci_provider.github.merge_request.resolve")
+    @patch("valhalla.ci_provider.github.merge_request.info")
+    @patch("valhalla.ci_provider.github.merge_request.warn")
     def test_enable_auto_merge(self, mock_warn, mock_info, mock_resolve, mock_client_cls):
         # given
         with patch.dict('os.environ', {'GITHUB_REF_NAME': 'feature-branch',
