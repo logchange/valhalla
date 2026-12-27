@@ -208,9 +208,8 @@ class GitHubMergeRequestTest(unittest.TestCase):
 
     @patch("valhalla.ci_provider.github.merge_request.GitHubClient")
     @patch("valhalla.ci_provider.github.merge_request.resolve")
-    @patch("valhalla.ci_provider.github.merge_request.info")
-    @patch("valhalla.ci_provider.github.merge_request.warn")
-    def test_add_comment_exception(self, mock_warn, mock_info, mock_resolve, mock_client_cls):
+    @patch("builtins.print")
+    def test_failed_comment_is_only_logged(self, mock_print, mock_resolve, mock_client_cls):
         # given
         with patch.dict('os.environ', {'GITHUB_REF_NAME': 'feature-branch'}):
             mock_resolve.side_effect = lambda x: x
@@ -231,10 +230,13 @@ class GitHubMergeRequestTest(unittest.TestCase):
 
             # when
             hook = pr.create(config)
-            hook.add_comment("My comment")
+            with patch("valhalla.common.logger.MR_HOOK", hook):
+                hook.add_comment("My comment")
 
             # then
-            mock_warn.assert_any_call("Could not add comment to pull request because: Network error")
+            # one call creates the pull request and one tries to add the comment, the failure is not reported in next comments
+            self.assertEqual(mock_client.post.call_count, 2)
+            mock_print.assert_any_call("[INFO] Could not add comment to pull request because: Network error")
 
     @patch("valhalla.ci_provider.github.merge_request.GitHubClient")
     @patch("valhalla.ci_provider.github.merge_request.resolve")

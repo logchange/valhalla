@@ -151,10 +151,9 @@ class TestGitLabValhallaMergeRequest(unittest.TestCase):
     @patch("valhalla.ci_provider.gitlab.merge_request.get_gitlab_client")
     @patch("valhalla.ci_provider.gitlab.merge_request.get_project_id")
     @patch("valhalla.ci_provider.gitlab.merge_request.resolve")
-    @patch("valhalla.ci_provider.gitlab.merge_request.info")
-    @patch("valhalla.ci_provider.gitlab.merge_request.warn")
-    def test_add_comment_exception(self, mock_warn, mock_info, mock_resolve, mock_get_project_id,
-                                   mock_get_gitlab_client):
+    @patch("builtins.print")
+    def test_failed_comment_is_only_logged(self, mock_print, mock_resolve, mock_get_project_id,
+                                           mock_get_gitlab_client):
         with patch.dict('os.environ', {'CI_COMMIT_BRANCH': 'feature-branch'}):
             # given:
             mock_get_project_id.return_value = "123"
@@ -175,10 +174,13 @@ class TestGitLabValhallaMergeRequest(unittest.TestCase):
 
             # when:
             hook = merge_request.create(config)
-            hook.add_comment("Test comment")
+            with patch("valhalla.common.logger.MR_HOOK", hook):
+                hook.add_comment("Test comment")
 
             # then:
-            mock_warn.assert_any_call("Could not add comment to merge request because: GitLab error")
+            # the failure is not reported in next comments
+            mock_project.mergerequests.get.assert_called_once()
+            mock_print.assert_any_call("[INFO] Could not add comment to merge request because: GitLab error")
 
     @patch("valhalla.ci_provider.gitlab.merge_request.get_gitlab_client")
     @patch("valhalla.ci_provider.gitlab.merge_request.get_project_id")
