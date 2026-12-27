@@ -62,7 +62,7 @@ class GitHubValhallaPullRequest:
         pr_number = pr.get('number')
         reviewers = merge_request_config.reviewers or []
         if reviewers:
-            self.__request_reviewers(pr_number, reviewers)
+            self.__request_reviewers(pr_number, reviewers, pr.get('user', {}).get('login', ''))
 
         def _add_comment(comment: str):
             try:
@@ -88,8 +88,14 @@ class GitHubValhallaPullRequest:
 
         return MergeRequestHook(pr_number, _add_comment, _enable_auto_merge if merge_request_config.auto_merge else None)
 
-    def __request_reviewers(self, pr_number: int, reviewers):
+    def __request_reviewers(self, pr_number: int, reviewers, author: str):
         try:
+            # GitHub rejects the whole request when the pull request author is among the reviewers
+            reviewers = [reviewer for reviewer in reviewers if reviewer.lower() != author.lower()]
+            if not reviewers:
+                info(f"No reviewers to request, {author} is the pull request author")
+                return
+
             url = f"{self.client.api_url}/repos/{self.repo}/pulls/{pr_number}/requested_reviewers"
             payload = {"reviewers": reviewers}
             resp = self.client.post(url, json=payload)
