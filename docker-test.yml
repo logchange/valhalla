@@ -9,7 +9,7 @@ metadataTest:
     - key: 'org.opencontainers.image.title'
       value: 'valhalla'
     - key: 'org.opencontainers.image.description'
-      value: '🌌 valhalla is a toolkit designed to streamline the release of new versions of software. 🌌'
+      value: '🌌 Release software by pushing a branch: version, changelog, tag, release and merge request made by one job in GitLab CI/CD or GitHub Actions 🌌'
     - key: 'org.opencontainers.image.version'
       value: '.+' # any non-empty string (version)
       isRegex: true
