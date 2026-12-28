@@ -13,6 +13,10 @@
         <img src="https://codecov.io/gh/logchange/valhalla/graph/badge.svg?token=SP3V6ZQ039" alt="codecov"/></a>
 </p>
 
+**valhalla releases your software when you push a branch.** Push `release-1.4.0`, and one job in GitLab CI/CD or GitHub
+Actions opens a merge or pull request, runs your commands (set the version, generate the changelog) and creates the tag
+and the release. It works with any language, for example in Maven or Node.js projects.
+
 ## [Documentation](https://logchange.dev/tools/valhalla/)
 
 Visit **[logchange.dev/tools/valhalla](https://logchange.dev/tools/valhalla/)** to read the full documentation, explore 
